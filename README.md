@@ -1,23 +1,25 @@
 # Zero-Shot Robot Arm
 
+**English** · [한국어](./README.ko.md)
+
 Can a multimodal agent operate a custom robot arm from camera views and a short description of its controls?
 
-직접 제작한 로봇팔로 **제어 명령의 표현 방식이 물체 조작 성공률과 작업 시간에 미치는 영향**을 평가한다. GPT API와 Skydive에서 같은 작업을 수행하고, 시뮬레이션과 실물에서 실패 원인이 어떻게 달라지는지 기록한다.
+This project investigates how **relative and absolute motion commands affect task success and completion time**. We plan to run the same tasks through the GPT API and the Skydive GUI, then compare failure modes in simulation and on the physical arm.
 
-> **설계 단계** · 아래 내용은 실험 계획이다. 구동 코드와 실측 결과는 아직 공개되지 않았다.
+> **Design stage** · This document describes the planned experiments. Control software and measured results are not yet available.
 
-## 실험 설계
+## Experimental design
 
-예시 지시문은 “빨간 블록을 파란 상자 안에 넣어라.”이다. 매 단계에서 에이전트가 카메라 영상과 로봇 상태를 보고 다음 동작을 선택한다. 제로샷 조건에서는 해당 작업의 시범 데이터나 추가 학습을 제공하지 않으며, 각 시행은 새 세션에서 시작한다.
+Example instruction: “Put the red block in the blue box.” At each step, the agent observes camera images and the robot state, then selects its next action. Each zero-shot trial starts in a fresh session without task-specific demonstrations or fine-tuning.
 
-| 제어 경로 | 상대 이동 | 절대 위치 |
+| Control interface | Relative motion | Absolute position |
 | --- | --- | --- |
-| GPT API | 현재 위치 기준 이동량 전달 | 로봇 기준 좌표계의 목표점 전달 |
-| Skydive GUI | 방향 버튼과 이동 간격 선택 | 화면에 목표 좌표 입력 |
+| GPT API | Send an offset from the current position | Send a target in the robot base frame |
+| Skydive GUI | Select a direction and step size | Enter target coordinates on screen |
 
-각 경로 안에서 상대 이동과 절대 위치를 먼저 비교한다. 두 경로의 기반 모델이나 영상 처리 방식이 다르면 경로 간 차이는 시스템 전체의 성능 차이로 해석한다.
+We will compare relative and absolute commands within each interface first. If the underlying models or image processing pipelines differ, comparisons across interfaces will measure whole-system performance.
 
-## 시스템 구성안
+## Proposed architecture
 
 ```mermaid
 flowchart LR
@@ -30,28 +32,28 @@ flowchart LR
     E --> O
 ```
 
-- **실물 설계 목표** · 3D 프린팅 부품과 집게형 그리퍼, 작업 영역 50 × 50 cm, 목표 가반하중 1 kg. 실제 도달 범위와 가반하중은 별도로 측정한다.
-- **제어** · 두 경로에 같은 역기구학과 모션 제어기를 적용한다. 작업 영역과 관절 한계를 벗어나는 명령은 실행 전에 차단하고 기록한다.
-- **구조 변경 실험** · 시뮬레이션에서 링크 길이를 바꾸고 공통 도달 영역에서 평가한다. 기구학 정보를 에이전트에 제공한 조건과 생략한 조건을 비교한다.
+- **Hardware targets** · 3D-printed parts, a two-finger gripper, a 50 × 50 cm workspace and a 1 kg payload. Actual reach and payload capacity require separate measurements.
+- **Control** · Both interfaces will use the same inverse kinematics solver and motion controller. The system will reject and log commands that exceed workspace or joint limits before execution.
+- **Changes in arm geometry** · We will vary link lengths in simulation and test within the shared reachable workspace, with and without kinematic information supplied to the agent.
 
-## 평가 계획
+## Evaluation plan
 
-세 작업에 동일한 초기 배치 세트를 사용한다. 기본 실험은 작업 3종 × 제어 조건 4개 × 배치 20개로 환경당 240회를 계획한다.
+Each task will use matched initial layouts across control conditions. The baseline protocol calls for 3 tasks × 4 conditions × 20 layouts, totaling 240 trials per environment.
 
-| 작업 | 성공 기준 |
+| Task | Success criterion |
 | --- | --- |
-| 물체 파지 | 물체를 지정 높이까지 들어 올리고 정해진 시간 동안 유지 |
-| 지정 위치에 놓기 | 그리퍼를 연 뒤 물체가 목표 영역 안에 정지 |
-| 색상별 분류 | 모든 물체가 각 색상에 대응하는 상자 안에 정지 |
+| Grasp and lift | Lift the object to the specified height and hold it for the required duration |
+| Pick and place | Release the object and let it come to rest inside the target region |
+| Sort by color | Place every object in its matching bin and wait until all objects are stationary |
 
-실험 전에 높이, 유지 시간, 위치 허용 오차, 제한 시간과 최대 명령 수를 고정한다. 시간 초과와 사람의 개입은 실패로 집계한다.
+Before testing, we will fix the lift height, hold duration, position tolerance, time limit and command budget. Timeouts and human interventions count as failures.
 
-**기록할 지표** · 작업별 성공 횟수와 전체 시도 수, 성공률의 95% 신뢰구간, 배치 오차(mm), 완료 시간(s), 명령 수, 재시도 횟수. 실패 영상은 대상 선택 오류, 도달 불가, 파지 이탈, 배치 오류로 분류한다.
+**Metrics** · We will report successes and attempts per task, success rates with 95% confidence intervals, placement error (mm), completion time (s), command counts and retries. We will review failed trials for incorrect object selection, unreachable targets, dropped objects and placement errors.
 
-## 공개 계획
+## Planned releases
 
-- [ ] 기구 설계 파일, 출력 조건, 부품 목록과 조립 사진
-- [ ] 시뮬레이션 모델과 실물 캘리브레이션 절차
-- [ ] 공통 제어기, API 도구 명세와 GUI
-- [ ] 모델 버전, 프롬프트, 초기 배치와 시행별 로그
-- [ ] 결과 분석 코드와 성공·실패 시연 영상
+- [ ] CAD files, print settings, bill of materials and assembly photos
+- [ ] Simulation model and physical calibration procedure
+- [ ] Shared controller, API tool definitions and GUI
+- [ ] Model versions, prompts, initial layouts and trial logs
+- [ ] Analysis code and videos of successful and failed trials
