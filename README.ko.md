@@ -1,6 +1,6 @@
 # 로봇팔 제로샷 제어
 
-[English](./README.md) · **한국어**
+[English](./README.md) · **한국어** · [레퍼런스](./references/README.ko.md)
 
 카메라 영상과 간단한 제어 방법 설명만으로 멀티모달 에이전트가 직접 제작한 로봇팔을 조작할 수 있을까?
 
